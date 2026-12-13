@@ -1,43 +1,26 @@
 import { useState } from "react";
+import { Button } from "./ui/button";
 import { useUsers } from "../contexts/UserContext";
 
 export function ListUsers() {
   const { users, addUser } = useUsers();
-
-  // Form visibility
   const [showForm, setShowForm] = useState(false);
-
-  // Controlled inputs
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
-
-  // Form validation
   const [showValidation, setShowValidation] = useState(false);
 
-  // Handle user creation
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-
-    // Validate form fields
     if (name.trim() === "" || email.trim() === "") {
       setShowValidation(true);
       return;
     }
 
     try {
-      await addUser({
-        name: name.trim(),
-        email: email.trim(),
-      });
-
-      // Reset form fields
+      await addUser({ name: name.trim(), email: email.trim() });
       setName("");
       setEmail("");
-
-      // Reset validation
       setShowValidation(false);
-
-      // Hide the form
       setShowForm(false);
     } catch (error) {
       console.error("Error creating user:", error);
@@ -45,62 +28,60 @@ export function ListUsers() {
   }
 
   return (
-    <div>
-      <h2>Users List</h2>
-
-      <button type="button" onClick={() => setShowForm(!showForm)}>
-        {showForm ? "Cancel" : "Add User"}
-      </button>
+    <section className="page">
+      <header className="page-header page-header-row">
+        <div className="page-heading">
+          <p className="eyebrow">Workspace</p>
+          <h1>Users</h1>
+          <p className="muted-text">Manage the people who can work on your projects.</p>
+        </div>
+        <Button onClick={() => setShowForm(!showForm)} variant={showForm ? "outline" : "default"}>
+          {showForm ? "Cancel" : "Add user"}
+        </Button>
+      </header>
 
       {showForm && (
-        <form onSubmit={handleSubmit} style={{ marginTop: "16px" }}>
-          <h3>Create a new user</h3>
-
-          <div>
-            <label htmlFor="name">Name:</label>
-
-            <input
-              type="text"
-              id="name"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-            />
-
-            {showValidation && name.trim() === "" && (
-              <span style={{ color: "red", marginLeft: "8px" }}>
-                Name is required!
-              </span>
-            )}
+        <form onSubmit={handleSubmit} className="panel form-panel">
+          <div className="page-heading">
+            <h2>Add a team member</h2>
+            <p className="muted-text">Enter a name and email address to add someone to the workspace.</p>
           </div>
-
-          <div>
-            <label htmlFor="email">Email:</label>
-
-            <input
-              type="email"
-              id="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-            />
-
-            {showValidation && email.trim() === "" && (
-              <span style={{ color: "red", marginLeft: "8px" }}>
-                Email is required!
-              </span>
-            )}
+          <div className="form-grid">
+            <div className="form-field">
+              <label htmlFor="name">Name</label>
+              <input id="name" type="text" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} aria-invalid={showValidation && name.trim() === ""} />
+              {showValidation && name.trim() === "" && <p className="field-error">Name is required.</p>}
+            </div>
+            <div className="form-field">
+              <label htmlFor="email">Email</label>
+              <input id="email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} aria-invalid={showValidation && email.trim() === ""} />
+              {showValidation && email.trim() === "" && <p className="field-error">Email is required.</p>}
+            </div>
           </div>
-
-          <button type="submit">Submit</button>
+          <div className="form-actions">
+            <Button type="submit">Create user</Button>
+          </div>
         </form>
       )}
 
-      <ul>
-        {users.map((user) => (
-          <li key={user.id}>
-            <strong>{user.name}</strong> — {user.email}
-          </li>
-        ))}
-      </ul>
-    </div>
+      <div className="panel list-panel">
+        <div className="panel-heading">
+          <h2>Team members</h2>
+          <span className="count-badge">{users.length} total</span>
+        </div>
+        {users.length ? (
+          <ul>
+            {users.map((user) => (
+              <li key={user.id} className="list-row">
+                <span>{user.name}</span>
+                <span className="muted-text">{user.email}</span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="empty-message">No users yet. Add a team member to get started.</p>
+        )}
+      </div>
+    </section>
   );
 }

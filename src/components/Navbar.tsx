@@ -1,69 +1,34 @@
-import { NavLink } from 'react-router-dom';
+import { NavLink } from "react-router-dom";
+
+const links = [
+  { to: "/", label: "Home" },
+  { to: "/users", label: "Users" },
+  { to: "/todos", label: "Todos" },
+  { to: "/projects", label: "Projects" },
+];
 
 export function Navbar() {
   return (
-    <nav style={styles.nav}>
-      <span style={styles.brand}>Application de gestion de projets</span>
-      <div style={styles.links}>
-        <NavLink
-          to="/"
-          style={({ isActive }) => ({
-            ...styles.link,
-            ...(isActive ? styles.activeLink : {}),
-          })}
-        >
-          Home
+    <header className="site-header">
+      <nav className="site-nav" aria-label="Main navigation">
+        <NavLink to="/" className="site-brand">
+          Project workspace
         </NavLink>
-        <NavLink
-          to="/users"
-          style={({ isActive }) => ({
-            ...styles.link,
-            ...(isActive ? styles.activeLink : {}),
-          })}
-        >
-          Users
-        </NavLink>
-        <NavLink
-          to="/todos"
-          style={({ isActive }) => ({
-            ...styles.link,
-            ...(isActive ? styles.activeLink : {}),
-          })}
-        >
-          Todos
-        </NavLink>
-      </div>
-    </nav>
+        <div>
+          {links.map((link) => (
+            <NavLink
+              key={link.to}
+              to={link.to}
+              end={link.to === "/"}
+              className={({ isActive }) =>
+                `nav-link${isActive ? " is-active" : ""}`
+              }
+            >
+              {link.label}
+            </NavLink>
+          ))}
+        </div>
+      </nav>
+    </header>
   );
 }
-
-const styles: Record<string, React.CSSProperties> = {
-  nav: {
-    display: 'flex',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    padding: '12px 24px',
-    backgroundColor: '#1e293b',
-    color: '#ffffff',
-  },
-  brand: {
-    fontWeight: 'bold',
-    fontSize: '1.1rem',
-  },
-  links: {
-    display: 'flex',
-    gap: '12px',
-  },
-  link: {
-    textDecoration: 'none',
-    color: '#cbd5e1',
-    fontSize: '1rem',
-    padding: '6px 12px',
-    borderRadius: '4px',
-  },
-  activeLink: {
-    backgroundColor: '#3b82f6',
-    color: '#ffffff',
-    fontWeight: 'bold',
-  },
-};

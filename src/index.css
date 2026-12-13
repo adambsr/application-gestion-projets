@@ -119,12 +119,20 @@
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
-    }
-  body {
-    @apply bg-background text-foreground;
-    }
+    @apply border-border;
+    box-sizing: border-box;
+  }
   html {
     @apply font-sans;
-    }
+    min-width: 320px;
+    min-height: 100%;
+  }
+  body {
+    @apply min-h-screen bg-muted/30 font-sans text-foreground antialiased;
+    margin: 0;
+  }
+  button,
+  input {
+    font: inherit;
+  }
 }
