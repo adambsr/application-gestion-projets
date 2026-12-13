@@ -1,8 +1,8 @@
-import { useEffect, useState } from "react";
-import { getUsers, createUser, type User } from "../services/userService";
+import { useState } from "react";
+import { useUsers } from "../contexts/UserContext";
 
 export function ListUsers() {
-  const [users, setUsers] = useState<User[]>([]);
+  const { users, addUser } = useUsers();
 
   // Form visibility
   const [showForm, setShowForm] = useState(false);
@@ -13,17 +13,6 @@ export function ListUsers() {
 
   // Form validation
   const [showValidation, setShowValidation] = useState(false);
-
-  // Retrieve users when the component mounts
-  useEffect(() => {
-    getUsers()
-      .then((data) => {
-        setUsers(data);
-      })
-      .catch((error) => {
-        console.error(error);
-      });
-  }, []);
 
   // Handle user creation
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -36,19 +25,10 @@ export function ListUsers() {
     }
 
     try {
-      // Send POST request to the API
-      const createdUser = await createUser({
+      await addUser({
         name: name.trim(),
         email: email.trim(),
       });
-
-      console.log("Created User:", createdUser);
-
-      // Update the users list
-      setUsers((previousUsers) => [
-        ...previousUsers,
-        createdUser,
-      ]);
 
       // Reset form fields
       setName("");
@@ -59,7 +39,6 @@ export function ListUsers() {
 
       // Hide the form
       setShowForm(false);
-
     } catch (error) {
       console.error("Error creating user:", error);
     }
@@ -69,10 +48,7 @@ export function ListUsers() {
     <div>
       <h2>Users List</h2>
 
-      <button
-        type="button"
-        onClick={() => setShowForm(!showForm)}
-      >
+      <button type="button" onClick={() => setShowForm(!showForm)}>
         {showForm ? "Cancel" : "Add User"}
       </button>
 

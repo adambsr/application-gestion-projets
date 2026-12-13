@@ -21,9 +21,7 @@ export const getUsers = async (): Promise<User[]> => {
   return response.json();
 };
 
-export const createUser = async (
-  user: CreateUserData
-): Promise<User> => {
+export const createUser = async (user: CreateUserData): Promise<User> => {
   const response = await fetch(`${BASE_URL}/users`, {
     method: "POST",
     headers: {
