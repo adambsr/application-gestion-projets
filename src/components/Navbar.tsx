@@ -1,5 +1,6 @@
 import { NavLink } from "react-router-dom";
 
+// Central list of the routes and labels used to generate the navigation menu.
 const links = [
   { to: "/", label: "Home" },
   { to: "/users", label: "Users" },
@@ -14,6 +15,8 @@ export function Navbar() {
         <NavLink to="/" className="site-brand">
           Project workspace
         </NavLink>
+        {/* NavLink navigates without reloading the app. isActive helps highlight the current page.
+            The end option makes Home active only for the exact / path. */}
         <div>
           {links.map((link) => (
             <NavLink

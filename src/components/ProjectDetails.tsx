@@ -9,7 +9,9 @@ import { Input } from "./ui/input";
 import { Label } from "./ui/label";
 
 export function ProjectDetails() {
+  // Read the id from the dynamic /projects/:id route.
   const { id } = useParams();
+  // Read the shared projects, users and tasks so updates are visible on other pages.
   const { projects, projectLoadStatus } = useProjects();
   const { users, userLoadStatus } = useUsers();
 
@@ -24,6 +26,7 @@ export function ProjectDetails() {
     isSaving,
     runOperation,
   } = useTasks();
+  // Local controlled inputs and validation for new tasks and the selected task's edit form.
   const [taskTitle, setTaskTitle] = useState("");
   const [showTaskValidation, setShowTaskValidation] = useState(false);
 
@@ -31,6 +34,7 @@ export function ProjectDetails() {
   const [editTaskTitle, setEditTaskTitle] = useState("");
   const [showEditValidation, setShowEditValidation] = useState(false);
 
+  // Wait for the project list before deciding whether the requested project exists.
   if (projectLoadStatus === "loading") {
     return <p className="empty-message">Loading projects...</p>;
   }
@@ -42,11 +46,13 @@ export function ProjectDetails() {
     );
   }
 
+  // Route parameters are strings. Convert id to match the numeric project IDs.
   const project = projects.find((project) => project.id === Number(id));
   if (!project) {
     return <p>Project not found.</p>;
   }
 
+  // Task creation. Prevent page reload and reject a blank title before saving.
   async function handleAddTask(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
 
@@ -57,6 +63,8 @@ export function ProjectDetails() {
 
     if (!project) return;
 
+    // The selected project's ID links the new task to this project.
+    // Clear the controlled input only after a successful save.
     const success = await runOperation(
       () => addTask(taskTitle.trim(), project.id),
       "Could not add the task. Please try again.",
@@ -67,6 +75,7 @@ export function ProjectDetails() {
     }
   }
 
+  // Resolve project member IDs into the users eligible for task assignment.
   const members = users.filter((user) => project.memberIds.includes(user.id));
 
   return (
@@ -80,6 +89,7 @@ export function ProjectDetails() {
         <CardHeader><CardTitle>Members</CardTitle></CardHeader>
         <CardContent>
 
+        {/* The member list depends on the users having loaded successfully. */}
         {userLoadStatus === "loading" ? (
           <p>Loading members...</p>
         ) : userLoadStatus === "error" ? (
@@ -102,6 +112,7 @@ export function ProjectDetails() {
         <CardHeader><CardTitle>Tasks</CardTitle></CardHeader>
         <CardContent className="project-task-content">
 
+        {/* Show loading or errors before rendering the task form and list. */}
         {taskLoadStatus === "loading" ? (
           <p className="muted-text">Loading tasks...</p>
         ) : taskLoadStatus === "error" ? (
@@ -135,6 +146,7 @@ export function ProjectDetails() {
               <p className="muted-text">No tasks yet.</p>
             )}
             <ul>
+              {/* Display only tasks belonging to the project in the current URL. */}
               {tasks
                 .filter((task) => task.projectId === project.id)
                 .map((task) => (
@@ -146,6 +158,7 @@ export function ProjectDetails() {
                       value={task.userId ?? ""}
                       disabled={isSaving}
                       onChange={async (e) => {
+                        // The select stores string values. An empty selection means unassigned.
                         const userId =
                           e.target.value === "" ? null : Number(e.target.value);
                         await runOperation(
@@ -175,16 +188,19 @@ export function ProjectDetails() {
                     >
                       Edit
                     </Button>
+                    {/* Render the edit form for just the selected task. */}
                     {editingTaskId === task.id && (
                       <form
                         onSubmit={async (e) => {
                           e.preventDefault();
 
+                          // Validate the new title before requesting the update.
                           if (editTaskTitle.trim() === "") {
                             setShowEditValidation(true);
                             return;
                           }
 
+                          // Keep the edit form open if saving fails.
                           const success = await runOperation(
                             () => updateTask(task.id, editTaskTitle.trim()),
                             "Could not update the task. Please try again.",
@@ -221,6 +237,7 @@ export function ProjectDetails() {
                         </Button>
                       </form>
                     )}
+                    {/* Completion and deletion actions also update the shared task list. */}
                     <Button
                       type="button"
                       variant="outline"

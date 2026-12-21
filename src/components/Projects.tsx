@@ -17,16 +17,19 @@ import { Label } from "./ui/label";
 import { Link } from "react-router-dom";
 
 export function ListProjects() {
+  // Local controlled form state keeps input values, form visibility and validation together.
   const [showForm, setShowForm] = useState(false);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [showValidation, setShowValidation] = useState(false);
 
+  // Separate edit fields hold unsaved values for the project selected by ID.
   const [editingProjectId, setEditingProjectId] = useState<number | null>(null);
   const [editName, setEditName] = useState("");
   const [editDescription, setEditDescription] = useState("");
   const [showEditValidation, setShowEditValidation] = useState(false);
 
+  // Shared Context data and actions for projects, members and related tasks.
   const {
     projects,
     assignUser,
@@ -46,10 +49,12 @@ export function ListProjects() {
     runOperation,
   } = useTasks();
 
+  // Remember which project's member selection panel is open.
   const [selectedProjectId, setSelectedProjectId] = useState<number | null>(
     null,
   );
 
+  // Wait for initial data before rendering project controls. All hooks run before these returns.
   if (projectLoadStatus === "loading") {
     return <p className="empty-message">Loading projects...</p>;
   }
@@ -61,9 +66,11 @@ export function ListProjects() {
     );
   }
 
+  // Member changes and project deletion need both users and tasks to be available.
   const relationshipsReady =
     taskLoadStatus === "ready" && userLoadStatus === "ready";
 
+  // Project creation. Prevent page reload and reject empty or whitespace-only input.
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
 
@@ -72,6 +79,7 @@ export function ListProjects() {
       return;
     }
 
+    // Keep the form values on failure and close it only after the operation succeeds.
     const success = await runOperation(
       () => addProject(name.trim(), description.trim()),
       "Could not create the project. Please try again.",
@@ -84,6 +92,7 @@ export function ListProjects() {
     }
   }
 
+  // Project editing. Apply validated changes to the project currently being edited.
   async function handleEditSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
 
@@ -125,6 +134,7 @@ export function ListProjects() {
         {showForm ? "Cancel" : "Add project"}
       </Button>
 
+      {/* The add form is shown only while it is open. */}
       {showForm && (
         <form onSubmit={handleSubmit} className="panel form-panel">
           <h2>Add a project</h2>
@@ -184,6 +194,7 @@ export function ListProjects() {
         <p className="empty-message">No projects yet.</p>
       )}
 
+      {/* Render each project from shared state using its ID as the React key. */}
       <div className="project-grid">
         {projects.map((project) => (
           <Card key={project.id} className="project-card">
@@ -192,6 +203,7 @@ export function ListProjects() {
               <CardDescription>{project.description}</CardDescription>
             </CardHeader>
             <CardContent className="project-card-content">
+            {/* Link changes the route without reloading the app or its providers. */}
             <Link to={`/projects/${project.id}`}>View details</Link>
 
             <Button
@@ -200,6 +212,7 @@ export function ListProjects() {
               size="sm"
               disabled={isSaving}
               onClick={() => {
+                // Copy the saved project values into the edit form.
                 setEditingProjectId(project.id);
                 setEditName(project.name);
                 setEditDescription(project.description);
@@ -209,6 +222,7 @@ export function ListProjects() {
               Edit project
             </Button>
 
+            {/* Only the selected project displays its edit form. */}
             {editingProjectId === project.id && (
               <form onSubmit={handleEditSubmit} className="panel form-panel">
                 <h3>Edit project</h3>
@@ -268,6 +282,7 @@ export function ListProjects() {
               disabled={isSaving || !relationshipsReady}
               onClick={async () => {
                 await runOperation(
+                  // The cleanup removes this project's tasks before removing the project from Context.
                   () =>
                     removeProject(project.id, () => deleteProjectTasks(project.id)),
                   "Could not delete the project. Please try again.",
@@ -285,6 +300,7 @@ export function ListProjects() {
                 <p className="muted-text">No members assigned yet.</p>
               ) : (
                 <ul className="assign-list">
+                  {/* Resolve member IDs to user records so we can show names and emails. */}
                   {users
                     .filter((user) => project.memberIds.includes(user.id))
                     .map((user) => (
@@ -300,6 +316,7 @@ export function ListProjects() {
                           variant="outline"
                           disabled={isSaving || !relationshipsReady}
                           onClick={async () => {
+                            // Removing a member also unassigns their tasks in this project.
                             await runOperation(
                               () =>
                                 removeUser(project.id, user.id, () =>
@@ -362,6 +379,7 @@ export function ListProjects() {
                           size="sm"
                           variant="outline"
                           onClick={async () => {
+                            // Context prevents duplicate memberships. Close the panel on success.
                             const success = await runOperation(
                               () => assignUser(project.id, user.id),
                               "Could not assign the user. Please try again.",

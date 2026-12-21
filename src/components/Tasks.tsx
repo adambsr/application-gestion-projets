@@ -6,6 +6,7 @@ import { Badge } from "./ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "./ui/card";
 
 export function ListTasks() {
+  // Read the same shared tasks used in Project Details, with projects and users for display.
   const { tasks, taskLoadStatus } = useTasks();
   const { projects } = useProjects();
   const { users } = useUsers();
@@ -25,6 +26,7 @@ export function ListTasks() {
           <Badge>{tasks.length} tasks</Badge>
         </CardHeader>
         <CardContent className="list-content">
+        {/* Choose the loading, error, populated or empty list view from Context state. */}
         {taskLoadStatus === "loading" ? (
           <p className="empty-message">Loading tasks...</p>
         ) : taskLoadStatus === "error" ? (
@@ -33,12 +35,14 @@ export function ListTasks() {
           </p>
         ) : tasks.length ? (
           <ul>
+            {/* Render one row for each task and resolve related names using their IDs. */}
             {tasks.map((task) => {
               const project = projects.find(
                 (project) => project.id === task.projectId,
               );
               const user = users.find((user) => user.id === task.userId);
 
+              // Each row uses the task ID as a stable key and links to its project's dynamic route.
               return (
                 <li key={task.id} className="list-row task-row">
                   <div className="page-heading">
@@ -51,6 +55,7 @@ export function ListTasks() {
                       Project:{" "}
                       <Link to={`/projects/${task.projectId}`}>{project?.name}</Link>
                     </p>
+                    {/* A task with no matching assignee displays the Unassigned label. */}
                     <p className="muted-text">
                       Assigned to: {user?.name ?? "Unassigned"}
                     </p>

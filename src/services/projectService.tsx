@@ -1,3 +1,5 @@
+// JSONPlaceholder has no project resource, so this service uses /posts to represent projects.
+// ProjectResponse describes the post fields we use from the API.
 interface ProjectResponse {
   id: number;
   title: string;
@@ -5,20 +7,24 @@ interface ProjectResponse {
   userId?: number;
 }
 
+// PATCH can send any subset of these fields, including our custom memberIds list.
 interface ProjectChanges {
   title?: string;
   body?: string;
   memberIds?: number[];
 }
 
+// Common mock API address. Writes are simulated and Context keeps the changes locally.
 const BASE_URL = "https://jsonplaceholder.typicode.com";
 
+// POST represents project creation. Send the name and description as a post's title and body.
 export const createProject = async (
   name: string,
   description: string,
 ): Promise<ProjectResponse> => {
   const response = await fetch(`${BASE_URL}/posts`, {
     method: "POST",
+    // Content-Type declares the JSON format and JSON.stringify prepares the request body.
     headers: {
       "Content-Type": "application/json",
     },
@@ -28,6 +34,7 @@ export const createProject = async (
     }),
   });
 
+  // await waits for the response. Checking response.ok catches unsuccessful HTTP statuses.
   if (!response.ok) {
     throw new Error("Failed to create project");
   }
@@ -35,6 +42,7 @@ export const createProject = async (
   return response.json();
 };
 
+// GET retrieves three posts to keep the initial project list small.
 export const getProjects = async () => {
   const response = await fetch(`${BASE_URL}/posts?_limit=3`);
 
@@ -44,6 +52,7 @@ export const getProjects = async () => {
 
   const data: ProjectResponse[] = await response.json();
 
+  // Adapt post fields to the project model. The original author becomes its first member.
   return data.map((post) => ({
     id: post.id,
     name: post.title,
@@ -52,6 +61,7 @@ export const getProjects = async () => {
   }));
 };
 
+// PATCH simulates editing the supplied fields of an existing project.
 export const updateProject = async (
   projectId: number,
   changes: ProjectChanges,
@@ -68,6 +78,7 @@ export const updateProject = async (
   }
 };
 
+// DELETE simulates removing a post. The Context handles related task cleanup.
 export const deleteProject = async (projectId: number): Promise<void> => {
   const response = await fetch(`${BASE_URL}/posts/${projectId}`, {
     method: "DELETE",

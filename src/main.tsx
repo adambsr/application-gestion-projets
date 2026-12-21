@@ -6,6 +6,10 @@ import { UserProvider } from "./contexts/UserContext.tsx";
 import { ProjectProvider } from "./contexts/ProjectContext";
 import { TaskProvider } from "./contexts/TaskContext";
 
+// StrictMode runs extra development checks, including effect setup and cleanup.
+// Keep shared state available to every route by wrapping App in all three providers.
+// ProjectProvider reads users and TaskProvider reads both projects and users,
+// so the provider order matters.
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <UserProvider>
