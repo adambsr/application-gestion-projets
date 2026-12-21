@@ -36,3 +36,32 @@ export const createUser = async (user: CreateUserData): Promise<User> => {
 
   return response.json();
 };
+
+export const updateUser = async (
+  userId: number,
+  user: CreateUserData,
+): Promise<User> => {
+  const response = await fetch(`${BASE_URL}/users/${userId}`, {
+    method: "PATCH",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(user),
+  });
+
+  if (!response.ok) {
+    throw new Error("Failed to update user");
+  }
+
+  return response.json();
+};
+
+export const deleteUser = async (userId: number): Promise<void> => {
+  const response = await fetch(`${BASE_URL}/users/${userId}`, {
+    method: "DELETE",
+  });
+
+  if (!response.ok) {
+    throw new Error("Failed to delete user");
+  }
+};

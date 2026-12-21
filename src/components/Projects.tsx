@@ -1,58 +1,76 @@
 import { useState } from "react";
 import { useUsers } from "../contexts/UserContext";
+import { useProjects } from "../contexts/ProjectContext";
+import { useTasks } from "../contexts/TaskContext";
 import { Button } from "./ui/button";
-
-interface Project {
-  id: number;
-  name: string;
-  description: string;
-  memberIds: number[];
-}
-
-const initProjects: Project[] = [
-  {
-    id: 1,
-    name: "E-commerce Website",
-    description: "Online shopping platform",
-    memberIds: [],
-  },
-  {
-    id: 2,
-    name: "Mobile App",
-    description: "Cross-platform mobile application",
-    memberIds: [],
-  },
-  {
-    id: 3,
-    name: "Marketing Campaign",
-    description: "Digital marketing campaign for product launch",
-    memberIds: [],
-  },
-];
+import { Link } from "react-router-dom";
 
 export function ListProjects() {
-  const [projects, setProjects] = useState<Project[]>(initProjects);
+  const [showForm, setShowForm] = useState(false);
+  const [name, setName] = useState("");
+  const [description, setDescription] = useState("");
+  const [showValidation, setShowValidation] = useState(false);
+
+  const [editingProjectId, setEditingProjectId] = useState<number | null>(null);
+  const [editName, setEditName] = useState("");
+  const [editDescription, setEditDescription] = useState("");
+  const [showEditValidation, setShowEditValidation] = useState(false);
+
+  const {
+    projects,
+    assignUser,
+    removeUser,
+    addProject,
+    removeProject,
+    updateProject,
+  } = useProjects();
+
   const { users } = useUsers();
+  const { unassignMemberTasks, deleteProjectTasks } = useTasks();
 
   const [selectedProjectId, setSelectedProjectId] = useState<number | null>(
     null,
   );
 
-  // Associate a user with a project
-  function assignUser(projectId: number, userId: number) {
-    setProjects((prevProjects) =>
-      prevProjects.map((project) =>
-        project.id === projectId && !project.memberIds.includes(userId)
-          ? {
-              ...project,
-              memberIds: [...project.memberIds, userId],
-            }
-          : project,
-      ),
-    );
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
 
-    // Close the selection panel
-    setSelectedProjectId(null);
+    if (name.trim() === "" || description.trim() === "") {
+      setShowValidation(true);
+      return;
+    }
+
+    try {
+      await addProject(name.trim(), description.trim());
+      setName("");
+      setDescription("");
+      setShowValidation(false);
+      setShowForm(false);
+    } catch (error) {
+      console.error("Error creating project:", error);
+    }
+  }
+
+  function handleEditSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+
+    if (editName.trim() === "" || editDescription.trim() === "") {
+      setShowEditValidation(true);
+      return;
+    }
+
+    if (editingProjectId === null) {
+      return;
+    }
+
+    try {
+      updateProject(editingProjectId, editName.trim(), editDescription.trim());
+
+      setEditingProjectId(null);
+      setShowEditValidation(false);
+    } catch (error) {
+      console.error("Error updating project:", error);
+    }
   }
 
   return (
@@ -65,6 +83,44 @@ export function ListProjects() {
         </p>
       </header>
 
+      <Button type="button" onClick={() => setShowForm(!showForm)}>
+        {showForm ? "Cancel" : "Add project"}
+      </Button>
+
+      {showForm && (
+        <form onSubmit={handleSubmit} className="panel form-panel">
+          <h2>Add a project</h2>
+
+          <div className="form-field">
+            <label htmlFor="project-name">Name</label>
+            <input
+              id="project-name"
+              type="text"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+            />
+            {showValidation && name.trim() === "" && (
+              <p className="field-error">Name is required.</p>
+            )}
+          </div>
+
+          <div className="form-field">
+            <label htmlFor="project-description">Description</label>
+            <input
+              id="project-description"
+              type="text"
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+            />
+            {showValidation && description.trim() === "" && (
+              <p className="field-error">Description is required.</p>
+            )}
+          </div>
+
+          <Button type="submit">Create project</Button>
+        </form>
+      )}
+
       <p className="available-users muted-text">
         {users.length} available {users.length === 1 ? "user" : "users"}
       </p>
@@ -76,6 +132,80 @@ export function ListProjects() {
               <h2>{project.name}</h2>
               <p className="muted-text">{project.description}</p>
             </div>
+            <Link to={`/projects/${project.id}`}>View details</Link>
+
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setEditingProjectId(project.id);
+                setEditName(project.name);
+                setEditDescription(project.description);
+                setShowEditValidation(false);
+              }}
+            >
+              Edit project
+            </Button>
+
+            {editingProjectId === project.id && (
+              <form onSubmit={handleEditSubmit} className="panel form-panel">
+                <h3>Edit project</h3>
+
+                <div className="form-field">
+                  <label htmlFor={`edit-name-${project.id}`}>Name</label>
+                  <input
+                    id={`edit-name-${project.id}`}
+                    type="text"
+                    value={editName}
+                    onChange={(e) => setEditName(e.target.value)}
+                  />
+                  {showEditValidation && editName.trim() === "" && (
+                    <p className="field-error">Name is required.</p>
+                  )}
+                </div>
+
+                <div className="form-field">
+                  <label htmlFor={`edit-description-${project.id}`}>
+                    Description
+                  </label>
+                  <input
+                    id={`edit-description-${project.id}`}
+                    type="text"
+                    value={editDescription}
+                    onChange={(e) => setEditDescription(e.target.value)}
+                  />
+                  {showEditValidation && editDescription.trim() === "" && (
+                    <p className="field-error">Description is required.</p>
+                  )}
+                </div>
+
+                <Button type="submit">Save changes</Button>
+
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    setEditingProjectId(null);
+                    setShowEditValidation(false);
+                  }}
+                >
+                  Cancel
+                </Button>
+              </form>
+            )}
+
+            <Button
+              type="button"
+              variant="destructive"
+              size="sm"
+              onClick={() => {
+                deleteProjectTasks(project.id);
+                removeProject(project.id);
+              }}
+            >
+              Delete project
+            </Button>
 
             {/* Display assigned members */}
             <div>
@@ -93,6 +223,18 @@ export function ListProjects() {
                           <span>{user.name}</span>
                           <span className="muted-text">{user.email}</span>
                         </div>
+
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          onClick={() => {
+                            removeUser(project.id, user.id);
+                            unassignMemberTasks(project.id, user.id);
+                          }}
+                        >
+                          Remove
+                        </Button>
                       </li>
                     ))}
                 </ul>
@@ -105,6 +247,7 @@ export function ListProjects() {
                 {project.memberIds.length === 1 ? "member" : "members"}
               </span>
 
+              {/* This button opens or closes the user selection panel */}
               <Button
                 type="button"
                 variant={
@@ -121,7 +264,7 @@ export function ListProjects() {
               </Button>
             </div>
 
-            {/* Display available users */}
+            {/* Display available users for the selected project */}
             {selectedProjectId === project.id && (
               <div className="assign-panel">
                 <h3>Select a user</h3>
@@ -135,11 +278,15 @@ export function ListProjects() {
                           <span className="muted-text">{user.email}</span>
                         </div>
 
+                        {/* This button assigns the selected user */}
                         <Button
                           type="button"
                           size="sm"
                           variant="outline"
-                          onClick={() => assignUser(project.id, user.id)}
+                          onClick={() => {
+                            assignUser(project.id, user.id);
+                            setSelectedProjectId(null);
+                          }}
                           disabled={project.memberIds.includes(user.id)}
                         >
                           {project.memberIds.includes(user.id)

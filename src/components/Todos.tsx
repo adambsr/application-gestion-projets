@@ -5,7 +5,9 @@ export function ListTodos() {
   const [todos, setTodos] = useState<Todo[]>([]);
 
   useEffect(() => {
-    getTodos().then(setTodos).catch((error) => console.error("Error loading todos:", error));
+    getTodos()
+      .then(setTodos)
+      .catch((error) => console.error("Error loading todos:", error));
   }, []);
 
   return (
@@ -13,7 +15,9 @@ export function ListTodos() {
       <header className="page-header">
         <p className="eyebrow">Workspace</p>
         <h1>Todos</h1>
-        <p className="muted-text">A quick view of the latest tasks and their status.</p>
+        <p className="muted-text">
+          A quick view of the latest tasks and their status.
+        </p>
       </header>
       <div className="panel list-panel">
         <div className="panel-heading">
@@ -24,8 +28,14 @@ export function ListTodos() {
           <ul>
             {todos.slice(0, 15).map((todo) => (
               <li key={todo.id} className="list-row task-row">
-                <span className={`task-title${todo.completed ? " is-complete" : ""}`}>{todo.title}</span>
-                <span className={`status-badge${todo.completed ? " is-complete" : ""}`}>
+                <span
+                  className={`task-title${todo.completed ? " is-complete" : ""}`}
+                >
+                  {todo.title}
+                </span>
+                <span
+                  className={`status-badge${todo.completed ? " is-complete" : ""}`}
+                >
                   {todo.completed ? "Done" : "Pending"}
                 </span>
               </li>

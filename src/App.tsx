@@ -4,7 +4,8 @@ import { Navbar } from "./components/Navbar";
 import { ListUsers } from "./components/Users";
 import { ListTodos } from "./components/Todos";
 import { ListProjects } from "./components/Projects";
-// import { Home } from "./components/Home"; // Uncomment if you have a Home component
+import { Home } from "./components/Home";
+import { ProjectDetails } from "./components/ProjectDetails";
 
 function App() {
   return (
@@ -25,26 +26,59 @@ function App() {
                 </header>
                 <div className="overview-grid">
                   {[
-                    { label: "Team members", detail: "Manage the people in your workspace", href: "/users", action: "View users" },
-                    { label: "Tasks", detail: "See what is completed and what is next", href: "/todos", action: "View tasks" },
-                    { label: "Projects", detail: "Review projects and assign team members", href: "/projects", action: "View projects" },
+                    {
+                      label: "Team members",
+                      detail: "Manage the people in your workspace",
+                      href: "/users",
+                      action: "View users",
+                    },
+                    {
+                      label: "Tasks",
+                      detail: "See what is completed and what is next",
+                      href: "/todos",
+                      action: "View tasks",
+                    },
+                    {
+                      label: "Projects",
+                      detail: "Review projects and assign team members",
+                      href: "/projects",
+                      action: "View projects",
+                    },
                   ].map((item) => (
-                    <Link key={item.href} to={item.href} className="overview-card">
+                    <Link
+                      key={item.href}
+                      to={item.href}
+                      className="overview-card"
+                    >
                       <div className="overview-card-copy">
                         <h2>{item.label}</h2>
                         <p className="muted-text">{item.detail}</p>
                       </div>
-                      <span className="overview-card-action">{item.action} <span aria-hidden="true">→</span></span>
+                      <span className="overview-card-action">
+                        {item.action} <span aria-hidden="true">→</span>
+                      </span>
                     </Link>
                   ))}
                 </div>
+                <Home />
               </section>
             }
           />
           <Route path="/users" element={<ListUsers />} />
           <Route path="/todos" element={<ListTodos />} />
           <Route path="/projects" element={<ListProjects />} />
-          <Route path="*" element={<section className="empty-panel"><h1>Page not found</h1><p className="muted-text">The page you requested does not exist.</p></section>} />
+          <Route path="/projects/:id" element={<ProjectDetails />} />
+          <Route
+            path="*"
+            element={
+              <section className="empty-panel">
+                <h1>Page not found</h1>
+                <p className="muted-text">
+                  The page you requested does not exist.
+                </p>
+              </section>
+            }
+          />
         </Routes>
       </main>
     </BrowserRouter>

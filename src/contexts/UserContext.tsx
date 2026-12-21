@@ -3,39 +3,96 @@ import {
   useContext,
   useState,
   useEffect,
+  useRef,
   type ReactNode,
 } from "react";
 
-import { createUser, getUsers, type User, type CreateUserData } from "../services/userService";
+import {
+  createUser,
+  getUsers,
+  updateUser,
+  deleteUser,
+  type User,
+  type CreateUserData,
+} from "../services/userService";
 
 interface UserContextType {
   users: User[];
   addUser: (user: CreateUserData) => Promise<void>;
+  editUser: (userId: number, data: CreateUserData) => Promise<void>;
+  removeUser: (userId: number) => Promise<void>;
+  userLoadStatus: "loading" | "ready" | "error";
 }
 
 const UserContext = createContext<UserContextType | null>(null);
 
 export const UserProvider = ({ children }: { children: ReactNode }) => {
   const [users, setUsers] = useState<User[]>([]);
+  const apiUserIds = useRef<number[]>([]);
+  const [userLoadStatus, setUserLoadStatus] = useState<
+    "loading" | "ready" | "error"
+  >("loading");
 
   useEffect(() => {
+    let active = true;
+
     getUsers()
       .then((data) => {
+        if (!active) return;
+
+        apiUserIds.current = data.map((user) => user.id);
         setUsers(data);
+        setUserLoadStatus("ready");
       })
       .catch((error) => {
-        console.error(error);
+        if (!active) return;
+
+        console.error("Error loading users:", error);
+        setUserLoadStatus("error");
       });
+
+    return () => {
+      active = false;
+    };
   }, []);
 
   async function addUser(user: CreateUserData): Promise<void> {
+    if (userLoadStatus !== "ready") {
+      throw new Error("Users must finish loading before adding a user.");
+    }
     const newUser = await createUser(user);
 
-    setUsers((prevUsers) => [...prevUsers, newUser]);
+    setUsers((prevUsers) => {
+      const newId = Math.max(0, ...prevUsers.map((user) => user.id)) + 1;
+
+      return [...prevUsers, { ...newUser, id: newId }];
+    });
+  }
+
+  async function editUser(userId: number, data: CreateUserData): Promise<void> {
+    if (apiUserIds.current.includes(userId)) {
+      await updateUser(userId, data);
+    }
+
+    setUsers((prevUsers) =>
+      prevUsers.map((user) =>
+        user.id === userId ? { ...user, ...data } : user,
+      ),
+    );
+  }
+
+  async function removeUser(userId: number): Promise<void> {
+    if (apiUserIds.current.includes(userId)) {
+      await deleteUser(userId);
+
+      apiUserIds.current = apiUserIds.current.filter((id) => id !== userId);
+    }
+
+    setUsers((prevUsers) => prevUsers.filter((user) => user.id !== userId));
   }
 
   return (
-    <UserContext.Provider value={{ users, addUser }}>
+    <UserContext.Provider value={{ users, addUser, editUser, removeUser, userLoadStatus }}>
       {children}
     </UserContext.Provider>
   );
