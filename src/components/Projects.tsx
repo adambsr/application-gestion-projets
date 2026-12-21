@@ -23,14 +23,35 @@ export function ListProjects() {
     addProject,
     removeProject,
     updateProject,
+    projectLoadStatus,
   } = useProjects();
 
-  const { users } = useUsers();
-  const { unassignMemberTasks, deleteProjectTasks } = useTasks();
+  const { users, userLoadStatus } = useUsers();
+  const {
+    unassignMemberTasks,
+    deleteProjectTasks,
+    taskLoadStatus,
+    isSaving,
+    runOperation,
+  } = useTasks();
 
   const [selectedProjectId, setSelectedProjectId] = useState<number | null>(
     null,
   );
+
+  if (projectLoadStatus === "loading") {
+    return <p className="empty-message">Loading projects...</p>;
+  }
+  if (projectLoadStatus === "error") {
+    return (
+      <p className="empty-message">
+        Could not load projects. Please refresh the page to try again.
+      </p>
+    );
+  }
+
+  const relationshipsReady =
+    taskLoadStatus === "ready" && userLoadStatus === "ready";
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -40,18 +61,19 @@ export function ListProjects() {
       return;
     }
 
-    try {
-      await addProject(name.trim(), description.trim());
+    const success = await runOperation(
+      () => addProject(name.trim(), description.trim()),
+      "Could not create the project. Please try again.",
+    );
+    if (success) {
       setName("");
       setDescription("");
       setShowValidation(false);
       setShowForm(false);
-    } catch (error) {
-      console.error("Error creating project:", error);
     }
   }
 
-  function handleEditSubmit(e: React.FormEvent<HTMLFormElement>) {
+  async function handleEditSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
 
     if (editName.trim() === "" || editDescription.trim() === "") {
@@ -63,13 +85,14 @@ export function ListProjects() {
       return;
     }
 
-    try {
-      updateProject(editingProjectId, editName.trim(), editDescription.trim());
-
+    const success = await runOperation(
+      () =>
+        updateProject(editingProjectId, editName.trim(), editDescription.trim()),
+      "Could not update the project. Please try again.",
+    );
+    if (success) {
       setEditingProjectId(null);
       setShowEditValidation(false);
-    } catch (error) {
-      console.error("Error updating project:", error);
     }
   }
 
@@ -83,7 +106,11 @@ export function ListProjects() {
         </p>
       </header>
 
-      <Button type="button" onClick={() => setShowForm(!showForm)}>
+      <Button
+        type="button"
+        disabled={isSaving}
+        onClick={() => setShowForm(!showForm)}
+      >
         {showForm ? "Cancel" : "Add project"}
       </Button>
 
@@ -97,6 +124,7 @@ export function ListProjects() {
               id="project-name"
               type="text"
               value={name}
+              disabled={isSaving}
               onChange={(e) => setName(e.target.value)}
             />
             {showValidation && name.trim() === "" && (
@@ -110,6 +138,7 @@ export function ListProjects() {
               id="project-description"
               type="text"
               value={description}
+              disabled={isSaving}
               onChange={(e) => setDescription(e.target.value)}
             />
             {showValidation && description.trim() === "" && (
@@ -117,13 +146,32 @@ export function ListProjects() {
             )}
           </div>
 
-          <Button type="submit">Create project</Button>
+          <Button type="submit" disabled={isSaving}>
+            Create project
+          </Button>
         </form>
       )}
 
       <p className="available-users muted-text">
-        {users.length} available {users.length === 1 ? "user" : "users"}
+        {userLoadStatus === "loading"
+          ? "Loading users..."
+          : userLoadStatus === "error"
+            ? "Could not load users."
+            : `${users.length} available ${users.length === 1 ? "user" : "users"}`}
       </p>
+      {taskLoadStatus === "loading" && (
+        <p className="muted-text">
+          Loading tasks. Member changes and project deletion will be available shortly.
+        </p>
+      )}
+      {taskLoadStatus === "error" && (
+        <p className="field-error">
+          Could not load tasks or users. Refresh the page to enable member changes and project deletion.
+        </p>
+      )}
+      {projects.length === 0 && (
+        <p className="empty-message">No projects yet.</p>
+      )}
 
       <div className="project-grid">
         {projects.map((project) => (
@@ -138,6 +186,7 @@ export function ListProjects() {
               type="button"
               variant="outline"
               size="sm"
+              disabled={isSaving}
               onClick={() => {
                 setEditingProjectId(project.id);
                 setEditName(project.name);
@@ -158,6 +207,7 @@ export function ListProjects() {
                     id={`edit-name-${project.id}`}
                     type="text"
                     value={editName}
+                    disabled={isSaving}
                     onChange={(e) => setEditName(e.target.value)}
                   />
                   {showEditValidation && editName.trim() === "" && (
@@ -173,6 +223,7 @@ export function ListProjects() {
                     id={`edit-description-${project.id}`}
                     type="text"
                     value={editDescription}
+                    disabled={isSaving}
                     onChange={(e) => setEditDescription(e.target.value)}
                   />
                   {showEditValidation && editDescription.trim() === "" && (
@@ -180,11 +231,14 @@ export function ListProjects() {
                   )}
                 </div>
 
-                <Button type="submit">Save changes</Button>
+                <Button type="submit" disabled={isSaving}>
+                  Save changes
+                </Button>
 
                 <Button
                   type="button"
                   variant="outline"
+                  disabled={isSaving}
                   onClick={() => {
                     setEditingProjectId(null);
                     setShowEditValidation(false);
@@ -199,9 +253,13 @@ export function ListProjects() {
               type="button"
               variant="destructive"
               size="sm"
-              onClick={() => {
-                deleteProjectTasks(project.id);
-                removeProject(project.id);
+              disabled={isSaving || !relationshipsReady}
+              onClick={async () => {
+                await runOperation(
+                  () =>
+                    removeProject(project.id, () => deleteProjectTasks(project.id)),
+                  "Could not delete the project. Please try again.",
+                );
               }}
             >
               Delete project
@@ -228,9 +286,15 @@ export function ListProjects() {
                           type="button"
                           size="sm"
                           variant="outline"
-                          onClick={() => {
-                            removeUser(project.id, user.id);
-                            unassignMemberTasks(project.id, user.id);
+                          disabled={isSaving || !relationshipsReady}
+                          onClick={async () => {
+                            await runOperation(
+                              () =>
+                                removeUser(project.id, user.id, () =>
+                                  unassignMemberTasks(project.id, user.id),
+                                ),
+                              "Could not remove the member. Please try again.",
+                            );
                           }}
                         >
                           Remove
@@ -254,6 +318,7 @@ export function ListProjects() {
                   selectedProjectId === project.id ? "outline" : "secondary"
                 }
                 size="sm"
+                disabled={isSaving || !relationshipsReady}
                 onClick={() =>
                   setSelectedProjectId(
                     selectedProjectId === project.id ? null : project.id,
@@ -283,11 +348,18 @@ export function ListProjects() {
                           type="button"
                           size="sm"
                           variant="outline"
-                          onClick={() => {
-                            assignUser(project.id, user.id);
-                            setSelectedProjectId(null);
+                          onClick={async () => {
+                            const success = await runOperation(
+                              () => assignUser(project.id, user.id),
+                              "Could not assign the user. Please try again.",
+                            );
+                            if (success) setSelectedProjectId(null);
                           }}
-                          disabled={project.memberIds.includes(user.id)}
+                          disabled={
+                            isSaving ||
+                            !relationshipsReady ||
+                            project.memberIds.includes(user.id)
+                          }
                         >
                           {project.memberIds.includes(user.id)
                             ? "Assigned"

@@ -20,7 +20,7 @@ interface UserContextType {
   users: User[];
   addUser: (user: CreateUserData) => Promise<void>;
   editUser: (userId: number, data: CreateUserData) => Promise<void>;
-  removeUser: (userId: number) => Promise<void>;
+  removeUser: (userId: number, cleanup: () => Promise<void>) => Promise<void>;
   userLoadStatus: "loading" | "ready" | "error";
 }
 
@@ -29,6 +29,7 @@ const UserContext = createContext<UserContextType | null>(null);
 export const UserProvider = ({ children }: { children: ReactNode }) => {
   const [users, setUsers] = useState<User[]>([]);
   const apiUserIds = useRef<number[]>([]);
+  const nextUserId = useRef(1);
   const [userLoadStatus, setUserLoadStatus] = useState<
     "loading" | "ready" | "error"
   >("loading");
@@ -41,6 +42,7 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
         if (!active) return;
 
         apiUserIds.current = data.map((user) => user.id);
+        nextUserId.current = Math.max(0, ...apiUserIds.current) + 1;
         setUsers(data);
         setUserLoadStatus("ready");
       })
@@ -62,11 +64,9 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
     }
     const newUser = await createUser(user);
 
-    setUsers((prevUsers) => {
-      const newId = Math.max(0, ...prevUsers.map((user) => user.id)) + 1;
-
-      return [...prevUsers, { ...newUser, id: newId }];
-    });
+    const newId = Math.max(nextUserId.current, newUser.id);
+    nextUserId.current = newId + 1;
+    setUsers((prevUsers) => [...prevUsers, { ...newUser, id: newId }]);
   }
 
   async function editUser(userId: number, data: CreateUserData): Promise<void> {
@@ -81,13 +81,19 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
     );
   }
 
-  async function removeUser(userId: number): Promise<void> {
+  async function removeUser(
+    userId: number,
+    cleanup: () => Promise<void>,
+  ): Promise<void> {
+    if (userLoadStatus !== "ready" || userId === 1) {
+      throw new Error("This user cannot be deleted.");
+    }
     if (apiUserIds.current.includes(userId)) {
       await deleteUser(userId);
-
-      apiUserIds.current = apiUserIds.current.filter((id) => id !== userId);
     }
 
+    await cleanup();
+    apiUserIds.current = apiUserIds.current.filter((id) => id !== userId);
     setUsers((prevUsers) => prevUsers.filter((user) => user.id !== userId));
   }
 

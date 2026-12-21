@@ -7,17 +7,37 @@ import { Button } from "./ui/button";
 
 export function ProjectDetails() {
   const { id } = useParams();
-  const { projects } = useProjects();
-  const { users } = useUsers();
+  const { projects, projectLoadStatus } = useProjects();
+  const { users, userLoadStatus } = useUsers();
 
-  const { tasks, addTask, updateTask, toggleTask, deleteTask, assignTask } =
-    useTasks();
+  const {
+    tasks,
+    addTask,
+    updateTask,
+    toggleTask,
+    deleteTask,
+    assignTask,
+    taskLoadStatus,
+    isSaving,
+    runOperation,
+  } = useTasks();
   const [taskTitle, setTaskTitle] = useState("");
   const [showTaskValidation, setShowTaskValidation] = useState(false);
 
   const [editingTaskId, setEditingTaskId] = useState<number | null>(null);
   const [editTaskTitle, setEditTaskTitle] = useState("");
   const [showEditValidation, setShowEditValidation] = useState(false);
+
+  if (projectLoadStatus === "loading") {
+    return <p className="empty-message">Loading projects...</p>;
+  }
+  if (projectLoadStatus === "error") {
+    return (
+      <p className="empty-message">
+        Could not load projects. Please refresh the page to try again.
+      </p>
+    );
+  }
 
   const project = projects.find((project) => project.id === Number(id));
   if (!project) {
@@ -34,13 +54,13 @@ export function ProjectDetails() {
 
     if (!project) return;
 
-    try {
-      addTask(taskTitle.trim(), project.id);
-
+    const success = await runOperation(
+      () => addTask(taskTitle.trim(), project.id),
+      "Could not add the task. Please try again.",
+    );
+    if (success) {
       setTaskTitle("");
       setShowTaskValidation(false);
-    } catch (error) {
-      console.error("Error adding task:", error);
     }
   }
 
@@ -56,7 +76,11 @@ export function ProjectDetails() {
       <div className="panel form-panel">
         <h2>Members</h2>
 
-        {members.length === 0 ? (
+        {userLoadStatus === "loading" ? (
+          <p>Loading members...</p>
+        ) : userLoadStatus === "error" ? (
+          <p>Could not load members.</p>
+        ) : members.length === 0 ? (
           <p>No members assigned yet.</p>
         ) : (
           <ul>
@@ -72,117 +96,158 @@ export function ProjectDetails() {
       <div className="panel form-panel">
         <h2>Tasks</h2>
 
-        <form onSubmit={handleAddTask}>
-          <div className="form-field">
-            <label htmlFor="task-title">New task</label>
-            <input
-              id="task-title"
-              type="text"
-              value={taskTitle}
-              onChange={(e) => setTaskTitle(e.target.value)}
-            />
+        {taskLoadStatus === "loading" ? (
+          <p className="muted-text">Loading tasks...</p>
+        ) : taskLoadStatus === "error" ? (
+          <p className="field-error">
+            Could not load tasks. Please refresh the page to try again.
+          </p>
+        ) : (
+          <>
+            <form onSubmit={handleAddTask}>
+              <div className="form-field">
+                <label htmlFor="task-title">New task</label>
+                <input
+                  id="task-title"
+                  type="text"
+                  value={taskTitle}
+                  disabled={isSaving}
+                  onChange={(e) => setTaskTitle(e.target.value)}
+                />
 
-            {showTaskValidation && taskTitle.trim() === "" && (
-              <p className="field-error">Task title is required.</p>
+                {showTaskValidation && taskTitle.trim() === "" && (
+                  <p className="field-error">Task title is required.</p>
+                )}
+              </div>
+
+              <Button type="submit" disabled={isSaving}>
+                Add task
+              </Button>
+            </form>
+
+            {!tasks.some((task) => task.projectId === project.id) && (
+              <p className="muted-text">No tasks yet.</p>
             )}
-          </div>
+            <ul>
+              {tasks
+                .filter((task) => task.projectId === project.id)
+                .map((task) => (
+                  <li key={task.id}>
+                    {task.title} — {task.completed ? "Done" : "Pending"}
+                    <label htmlFor={`task-assignee-${task.id}`}>Assign to:</label>
+                    <select
+                      id={`task-assignee-${task.id}`}
+                      value={task.userId ?? ""}
+                      disabled={isSaving}
+                      onChange={async (e) => {
+                        const userId =
+                          e.target.value === "" ? null : Number(e.target.value);
+                        await runOperation(
+                          () => assignTask(task.id, userId),
+                          "Could not assign the task. Please try again.",
+                        );
+                      }}
+                    >
+                      <option value="">Unassigned</option>
 
-          <Button type="submit">Add task</Button>
-        </form>
-
-        <ul>
-          {tasks
-            .filter((task) => task.projectId === project.id)
-            .map((task) => (
-              <li key={task.id}>
-                {task.title} — {task.completed ? "Done" : "Pending"}
-                <label htmlFor={`task-assignee-${task.id}`}>Assign to:</label>
-                <select
-                  id={`task-assignee-${task.id}`}
-                  value={task.userId ?? ""}
-                  onChange={(e) =>
-                    assignTask(
-                      task.id,
-                      e.target.value === "" ? null : Number(e.target.value),
-                    )
-                  }
-                >
-                  <option value="">Unassigned</option>
-
-                  {members.map((member) => (
-                    <option key={member.id} value={member.id}>
-                      {member.name}
-                    </option>
-                  ))}
-                </select>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => {
-                    setEditingTaskId(task.id);
-                    setEditTaskTitle(task.title);
-                    setShowEditValidation(false);
-                  }}
-                >
-                  Edit
-                </Button>
-                {editingTaskId === task.id && (
-                  <form
-                    onSubmit={(e) => {
-                      e.preventDefault();
-
-                      if (editTaskTitle.trim() === "") {
-                        setShowEditValidation(true);
-                        return;
-                      }
-
-                      updateTask(task.id, editTaskTitle.trim());
-                      setEditingTaskId(null);
-                      setShowEditValidation(false);
-                    }}
-                  >
-                    <label htmlFor={`edit-task-${task.id}`}>Task title</label>
-                    <input
-                      id={`edit-task-${task.id}`}
-                      type="text"
-                      value={editTaskTitle}
-                      onChange={(e) => setEditTaskTitle(e.target.value)}
-                    />
-
-                    {showEditValidation && editTaskTitle.trim() === "" && (
-                      <p className="field-error">Task title is required.</p>
-                    )}
-
-                    <Button type="submit">Save</Button>
+                      {members.map((member) => (
+                        <option key={member.id} value={member.id}>
+                          {member.name}
+                        </option>
+                      ))}
+                    </select>
                     <Button
                       type="button"
                       variant="outline"
-                      onClick={() => setEditingTaskId(null)}
+                      size="sm"
+                      disabled={isSaving}
+                      onClick={() => {
+                        setEditingTaskId(task.id);
+                        setEditTaskTitle(task.title);
+                        setShowEditValidation(false);
+                      }}
                     >
-                      Cancel
+                      Edit
                     </Button>
-                  </form>
-                )}
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => toggleTask(task.id)}
-                >
-                  {task.completed ? "Mark as pending" : "Mark as done"}
-                </Button>
-                <Button
-                  type="button"
-                  variant="destructive"
-                  size="sm"
-                  onClick={() => deleteTask(task.id)}
-                >
-                  Delete
-                </Button>
-              </li>
-            ))}
-        </ul>
+                    {editingTaskId === task.id && (
+                      <form
+                        onSubmit={async (e) => {
+                          e.preventDefault();
+
+                          if (editTaskTitle.trim() === "") {
+                            setShowEditValidation(true);
+                            return;
+                          }
+
+                          const success = await runOperation(
+                            () => updateTask(task.id, editTaskTitle.trim()),
+                            "Could not update the task. Please try again.",
+                          );
+                          if (success) {
+                            setEditingTaskId(null);
+                            setShowEditValidation(false);
+                          }
+                        }}
+                      >
+                        <label htmlFor={`edit-task-${task.id}`}>Task title</label>
+                        <input
+                          id={`edit-task-${task.id}`}
+                          type="text"
+                          value={editTaskTitle}
+                          disabled={isSaving}
+                          onChange={(e) => setEditTaskTitle(e.target.value)}
+                        />
+
+                        {showEditValidation && editTaskTitle.trim() === "" && (
+                          <p className="field-error">Task title is required.</p>
+                        )}
+
+                        <Button type="submit" disabled={isSaving}>
+                          Save
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          disabled={isSaving}
+                          onClick={() => setEditingTaskId(null)}
+                        >
+                          Cancel
+                        </Button>
+                      </form>
+                    )}
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={isSaving}
+                      onClick={async () => {
+                        await runOperation(
+                          () => toggleTask(task.id),
+                          "Could not change the task status. Please try again.",
+                        );
+                      }}
+                    >
+                      {task.completed ? "Mark as pending" : "Mark as done"}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="destructive"
+                      size="sm"
+                      disabled={isSaving}
+                      onClick={async () => {
+                        await runOperation(
+                          () => deleteTask(task.id),
+                          "Could not delete the task. Please try again.",
+                        );
+                      }}
+                    >
+                      Delete
+                    </Button>
+                  </li>
+                ))}
+            </ul>
+          </>
+        )}
       </div>
     </section>
   );

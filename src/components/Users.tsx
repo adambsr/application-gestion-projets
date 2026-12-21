@@ -16,10 +16,12 @@ export function ListUsers() {
   const [editName, setEditName] = useState("");
   const [editEmail, setEditEmail] = useState("");
   const [showEditValidation, setShowEditValidation] = useState(false);
-  const [editError, setEditError] = useState("");
 
-  const { removeUserFromAllProjects } = useProjects();
-  const { unassignUserTasks } = useTasks();
+  const { removeUserFromAllProjects, projectLoadStatus } = useProjects();
+  const { unassignUserTasks, taskLoadStatus, isSaving, runOperation } =
+    useTasks();
+  const relationshipsReady =
+    projectLoadStatus === "ready" && taskLoadStatus === "ready";
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -29,14 +31,15 @@ export function ListUsers() {
       return;
     }
 
-    try {
-      await addUser({ name: name.trim(), email: email.trim() });
+    const success = await runOperation(
+      () => addUser({ name: name.trim(), email: email.trim() }),
+      "Could not create the user. Please try again.",
+    );
+    if (success) {
       setName("");
       setEmail("");
       setShowValidation(false);
       setShowForm(false);
-    } catch (error) {
-      console.error("Error creating user:", error);
     }
   }
 
@@ -52,19 +55,17 @@ export function ListUsers() {
       return;
     }
 
-    try {
-      setEditError("");
-
-      await editUser(editingUserId, {
-        name: editName.trim(),
-        email: editEmail.trim(),
-      });
-
+    const success = await runOperation(
+      () =>
+        editUser(editingUserId, {
+          name: editName.trim(),
+          email: editEmail.trim(),
+        }),
+      "Could not update the user. Please try again.",
+    );
+    if (success) {
       setEditingUserId(null);
       setShowEditValidation(false);
-    } catch (error) {
-      console.error("Error updating user:", error);
-      setEditError("Could not update the user. Please try again.");
     }
   }
 
@@ -73,14 +74,13 @@ export function ListUsers() {
       return;
     }
 
-    try {
-      await removeUser(userId);
-
-      removeUserFromAllProjects(userId);
-      unassignUserTasks(userId);
-    } catch (error) {
-      console.error("Error deleting user:", error);
-    }
+    await runOperation(
+      () =>
+        removeUser(userId, () =>
+          removeUserFromAllProjects(userId, () => unassignUserTasks(userId)),
+        ),
+      "Could not delete the user. Please try again.",
+    );
   }
 
   return (
@@ -96,7 +96,7 @@ export function ListUsers() {
 
         <Button
           type="button"
-          disabled={userLoadStatus !== "ready"}
+          disabled={isSaving || userLoadStatus !== "ready"}
           onClick={() => setShowForm(!showForm)}
           variant={showForm ? "outline" : "default"}
         >
@@ -121,6 +121,7 @@ export function ListUsers() {
                 type="text"
                 autoComplete="name"
                 value={name}
+                disabled={isSaving}
                 onChange={(e) => setName(e.target.value)}
                 aria-invalid={showValidation && name.trim() === ""}
               />
@@ -136,6 +137,7 @@ export function ListUsers() {
                 type="email"
                 autoComplete="email"
                 value={email}
+                disabled={isSaving}
                 onChange={(e) => setEmail(e.target.value)}
                 aria-invalid={showValidation && email.trim() === ""}
               />
@@ -146,9 +148,19 @@ export function ListUsers() {
           </div>
 
           <div className="form-actions">
-            <Button type="submit">Create user</Button>
+            <Button type="submit" disabled={isSaving}>
+              Create user
+            </Button>
           </div>
         </form>
+      )}
+
+      {userLoadStatus === "ready" && !relationshipsReady && (
+        <p className="muted-text">
+          {taskLoadStatus === "error"
+            ? "Could not load projects or tasks. Refresh the page to enable user deletion."
+            : "Loading projects and tasks. User deletion will be available shortly."}
+        </p>
       )}
 
       <div className="panel list-panel">
@@ -175,6 +187,7 @@ export function ListUsers() {
                         id={`edit-user-name-${user.id}`}
                         type="text"
                         value={editName}
+                        disabled={isSaving}
                         onChange={(e) => setEditName(e.target.value)}
                       />
                       {showEditValidation && editName.trim() === "" && (
@@ -190,6 +203,7 @@ export function ListUsers() {
                         id={`edit-user-email-${user.id}`}
                         type="email"
                         value={editEmail}
+                        disabled={isSaving}
                         onChange={(e) => setEditEmail(e.target.value)}
                       />
                       {showEditValidation && editEmail.trim() === "" && (
@@ -197,15 +211,14 @@ export function ListUsers() {
                       )}
                     </div>
 
-                    {editError && <p className="field-error">{editError}</p>}
-
-                    <Button type="submit" size="sm">
+                    <Button type="submit" size="sm" disabled={isSaving}>
                       Save
                     </Button>
                     <Button
                       type="button"
                       size="sm"
                       variant="outline"
+                      disabled={isSaving}
                       onClick={() => setEditingUserId(null)}
                     >
                       Cancel
@@ -220,12 +233,12 @@ export function ListUsers() {
                       type="button"
                       size="sm"
                       variant="outline"
+                      disabled={isSaving}
                       onClick={() => {
                         setEditingUserId(user.id);
                         setEditName(user.name);
                         setEditEmail(user.email);
                         setShowEditValidation(false);
-                        setEditError("");
                       }}
                     >
                       Edit
@@ -235,7 +248,7 @@ export function ListUsers() {
                       type="button"
                       size="sm"
                       variant="destructive"
-                      disabled={user.id === 1}
+                      disabled={isSaving || !relationshipsReady || user.id === 1}
                       onClick={() => handleDeleteUser(user.id)}
                     >
                       Delete

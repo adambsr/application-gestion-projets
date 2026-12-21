@@ -2,16 +2,25 @@ import "./App.css";
 import { BrowserRouter, Routes, Route, Link } from "react-router-dom";
 import { Navbar } from "./components/Navbar";
 import { ListUsers } from "./components/Users";
-import { ListTodos } from "./components/Todos";
+import { ListTasks } from "./components/Tasks";
 import { ListProjects } from "./components/Projects";
 import { Home } from "./components/Home";
 import { ProjectDetails } from "./components/ProjectDetails";
+import { useTasks } from "./contexts/TaskContext";
 
 function App() {
+  const { isSaving, operationError } = useTasks();
+
   return (
     <BrowserRouter>
       <Navbar />
       <main className="app-main">
+        {isSaving && (
+          <p className="muted-text" role="status">Saving changes...</p>
+        )}
+        {operationError && (
+          <p className="field-error" role="alert">{operationError}</p>
+        )}
         <Routes>
           <Route
             path="/"
@@ -35,7 +44,7 @@ function App() {
                     {
                       label: "Tasks",
                       detail: "See what is completed and what is next",
-                      href: "/todos",
+                      href: "/tasks",
                       action: "View tasks",
                     },
                     {
@@ -65,7 +74,7 @@ function App() {
             }
           />
           <Route path="/users" element={<ListUsers />} />
-          <Route path="/todos" element={<ListTodos />} />
+          <Route path="/tasks" element={<ListTasks />} />
           <Route path="/projects" element={<ListProjects />} />
           <Route path="/projects/:id" element={<ProjectDetails />} />
           <Route
