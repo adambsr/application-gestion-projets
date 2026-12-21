@@ -3,6 +3,17 @@ import { useUsers } from "../contexts/UserContext";
 import { useProjects } from "../contexts/ProjectContext";
 import { useTasks } from "../contexts/TaskContext";
 import { Button } from "./ui/button";
+import { Badge } from "./ui/badge";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "./ui/card";
+import { Input } from "./ui/input";
+import { Label } from "./ui/label";
 import { Link } from "react-router-dom";
 
 export function ListProjects() {
@@ -119,8 +130,8 @@ export function ListProjects() {
           <h2>Add a project</h2>
 
           <div className="form-field">
-            <label htmlFor="project-name">Name</label>
-            <input
+            <Label htmlFor="project-name">Name</Label>
+            <Input
               id="project-name"
               type="text"
               value={name}
@@ -133,8 +144,8 @@ export function ListProjects() {
           </div>
 
           <div className="form-field">
-            <label htmlFor="project-description">Description</label>
-            <input
+            <Label htmlFor="project-description">Description</Label>
+            <Input
               id="project-description"
               type="text"
               value={description}
@@ -175,11 +186,12 @@ export function ListProjects() {
 
       <div className="project-grid">
         {projects.map((project) => (
-          <article key={project.id} className="panel project-card">
-            <div className="page-heading">
-              <h2>{project.name}</h2>
-              <p className="muted-text">{project.description}</p>
-            </div>
+          <Card key={project.id} className="project-card">
+            <CardHeader>
+              <CardTitle>{project.name}</CardTitle>
+              <CardDescription>{project.description}</CardDescription>
+            </CardHeader>
+            <CardContent className="project-card-content">
             <Link to={`/projects/${project.id}`}>View details</Link>
 
             <Button
@@ -202,8 +214,8 @@ export function ListProjects() {
                 <h3>Edit project</h3>
 
                 <div className="form-field">
-                  <label htmlFor={`edit-name-${project.id}`}>Name</label>
-                  <input
+                  <Label htmlFor={`edit-name-${project.id}`}>Name</Label>
+                  <Input
                     id={`edit-name-${project.id}`}
                     type="text"
                     value={editName}
@@ -216,10 +228,10 @@ export function ListProjects() {
                 </div>
 
                 <div className="form-field">
-                  <label htmlFor={`edit-description-${project.id}`}>
+                  <Label htmlFor={`edit-description-${project.id}`}>
                     Description
-                  </label>
-                  <input
+                  </Label>
+                  <Input
                     id={`edit-description-${project.id}`}
                     type="text"
                     value={editDescription}
@@ -304,12 +316,12 @@ export function ListProjects() {
                 </ul>
               )}
             </div>
+            </CardContent>
 
-            <div className="project-card-footer">
-              <span className="muted-text">
-                {project.memberIds.length}{" "}
-                {project.memberIds.length === 1 ? "member" : "members"}
-              </span>
+            <CardFooter className="project-card-footer">
+              <Badge variant="secondary">
+                {project.memberIds.length} {project.memberIds.length === 1 ? "member" : "members"}
+              </Badge>
 
               {/* This button opens or closes the user selection panel */}
               <Button
@@ -327,10 +339,11 @@ export function ListProjects() {
               >
                 {selectedProjectId === project.id ? "Close" : "Assign user"}
               </Button>
-            </div>
+            </CardFooter>
 
             {/* Display available users for the selected project */}
             {selectedProjectId === project.id && (
+              <CardContent className="project-assignment-content">
               <div className="assign-panel">
                 <h3>Select a user</h3>
 
@@ -372,8 +385,9 @@ export function ListProjects() {
                   <p className="muted-text">No users available to assign.</p>
                 )}
               </div>
+              </CardContent>
             )}
-          </article>
+          </Card>
         ))}
       </div>
     </section>

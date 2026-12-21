@@ -4,6 +4,9 @@ import { useProjects } from "../contexts/ProjectContext";
 import { useUsers } from "../contexts/UserContext";
 import { useTasks } from "../contexts/TaskContext";
 import { Button } from "./ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "./ui/card";
+import { Input } from "./ui/input";
+import { Label } from "./ui/label";
 
 export function ProjectDetails() {
   const { id } = useParams();
@@ -73,8 +76,9 @@ export function ProjectDetails() {
         <p className="muted-text">{project.description}</p>
       </header>
 
-      <div className="panel form-panel">
-        <h2>Members</h2>
+      <Card>
+        <CardHeader><CardTitle>Members</CardTitle></CardHeader>
+        <CardContent>
 
         {userLoadStatus === "loading" ? (
           <p>Loading members...</p>
@@ -85,16 +89,18 @@ export function ProjectDetails() {
         ) : (
           <ul>
             {members.map((user) => (
-              <li key={user.id}>
+              <li key={user.id} className="project-member-row">
                 {user.name} — {user.email}
               </li>
             ))}
           </ul>
         )}
-      </div>
+        </CardContent>
+      </Card>
 
-      <div className="panel form-panel">
-        <h2>Tasks</h2>
+      <Card>
+        <CardHeader><CardTitle>Tasks</CardTitle></CardHeader>
+        <CardContent className="project-task-content">
 
         {taskLoadStatus === "loading" ? (
           <p className="muted-text">Loading tasks...</p>
@@ -106,8 +112,8 @@ export function ProjectDetails() {
           <>
             <form onSubmit={handleAddTask}>
               <div className="form-field">
-                <label htmlFor="task-title">New task</label>
-                <input
+                <Label htmlFor="task-title">New task</Label>
+                <Input
                   id="task-title"
                   type="text"
                   value={taskTitle}
@@ -189,8 +195,8 @@ export function ProjectDetails() {
                           }
                         }}
                       >
-                        <label htmlFor={`edit-task-${task.id}`}>Task title</label>
-                        <input
+                    <Label htmlFor={`edit-task-${task.id}`}>Task title</Label>
+                        <Input
                           id={`edit-task-${task.id}`}
                           type="text"
                           value={editTaskTitle}
@@ -248,7 +254,8 @@ export function ProjectDetails() {
             </ul>
           </>
         )}
-      </div>
+        </CardContent>
+      </Card>
     </section>
   );
 }

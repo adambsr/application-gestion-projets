@@ -140,27 +140,23 @@
 .overview-card {
   display: flex;
   min-height: 11rem;
-  flex-direction: column;
   justify-content: space-between;
-  gap: 2rem;
-  padding: 1.5rem;
-  color: var(--card-foreground);
-  text-decoration: none;
+  padding-block: 1.5rem;
   transition: background-color 150ms ease, border-color 150ms ease;
 }
 
-.overview-card:hover {
+.overview-link:hover .overview-card {
   border-color: var(--ring);
   background: var(--accent);
 }
 
-.overview-card-copy {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
+.overview-link {
+  color: inherit;
+  text-decoration: none;
 }
 
-.overview-card-action {
+.overview-card-footer {
+  justify-content: space-between;
   color: var(--primary);
   font-size: 0.875rem;
   font-weight: 550;
@@ -269,24 +265,18 @@
   font-weight: 550;
 }
 
-.form-field input {
+.form-field select {
   width: 100%;
-  height: 2.5rem;
   border: 1px solid var(--input);
   border-radius: var(--radius-md);
   background: var(--background);
   color: var(--foreground);
   padding: 0 0.75rem;
-  outline: none;
 }
 
-.form-field input:focus-visible {
+.form-field select:focus-visible {
   border-color: var(--ring);
   box-shadow: 0 0 0 3px color-mix(in oklch, var(--ring), transparent 75%);
-}
-
-.form-field input[aria-invalid="true"] {
-  border-color: var(--destructive);
 }
 
 .field-error {
@@ -310,7 +300,14 @@
 
 .project-card {
   gap: 1rem;
-  padding: 1.5rem;
+  padding-block: 1.5rem;
+}
+
+.project-card-content,
+.project-assignment-content {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
 }
 
 .project-card-footer {
@@ -385,6 +382,55 @@
   flex-direction: column;
   gap: 0.5rem;
   padding: 2rem;
+}
+
+.home-projects {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  margin-top: 2rem;
+}
+
+.home-project-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.project-member-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  border-bottom: 1px solid var(--border);
+  padding-block: 0.75rem;
+}
+
+.project-task-content,
+.project-task-content form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.project-task-content ul {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.project-task-content li {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 0.875rem;
 }
 
 @media (max-width: 700px) {

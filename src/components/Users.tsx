@@ -3,6 +3,10 @@ import { useUsers } from "../contexts/UserContext";
 import { useProjects } from "../contexts/ProjectContext";
 import { useTasks } from "../contexts/TaskContext";
 import { Button } from "./ui/button";
+import { Badge } from "./ui/badge";
+import { Card, CardContent, CardHeader, CardTitle } from "./ui/card";
+import { Input } from "./ui/input";
+import { Label } from "./ui/label";
 
 export function ListUsers() {
   const { users, addUser, editUser, removeUser, userLoadStatus } = useUsers();
@@ -115,8 +119,8 @@ export function ListUsers() {
 
           <div className="form-grid">
             <div className="form-field">
-              <label htmlFor="name">Name</label>
-              <input
+              <Label htmlFor="name">Name</Label>
+              <Input
                 id="name"
                 type="text"
                 autoComplete="name"
@@ -131,8 +135,8 @@ export function ListUsers() {
             </div>
 
             <div className="form-field">
-              <label htmlFor="email">Email</label>
-              <input
+              <Label htmlFor="email">Email</Label>
+              <Input
                 id="email"
                 type="email"
                 autoComplete="email"
@@ -163,11 +167,12 @@ export function ListUsers() {
         </p>
       )}
 
-      <div className="panel list-panel">
-        <div className="panel-heading">
-          <h2>Team members</h2>
-          <span className="count-badge">{users.length} total</span>
-        </div>
+      <Card className="list-panel">
+        <CardHeader className="panel-heading">
+          <CardTitle>Team members</CardTitle>
+          <Badge>{users.length} total</Badge>
+        </CardHeader>
+        <CardContent className="list-content">
 
         {userLoadStatus === "loading" ? (
           <p className="empty-message">Loading users...</p>
@@ -182,8 +187,8 @@ export function ListUsers() {
                 {editingUserId === user.id ? (
                   <form onSubmit={handleEditSubmit} className="form-panel">
                     <div className="form-field">
-                      <label htmlFor={`edit-user-name-${user.id}`}>Name</label>
-                      <input
+                      <Label htmlFor={`edit-user-name-${user.id}`}>Name</Label>
+                      <Input
                         id={`edit-user-name-${user.id}`}
                         type="text"
                         value={editName}
@@ -196,10 +201,10 @@ export function ListUsers() {
                     </div>
 
                     <div className="form-field">
-                      <label htmlFor={`edit-user-email-${user.id}`}>
+                      <Label htmlFor={`edit-user-email-${user.id}`}>
                         Email
-                      </label>
-                      <input
+                      </Label>
+                      <Input
                         id={`edit-user-email-${user.id}`}
                         type="email"
                         value={editEmail}
@@ -263,7 +268,8 @@ export function ListUsers() {
             No users yet. Add a team member to get started.
           </p>
         )}
-      </div>
+        </CardContent>
+      </Card>
     </section>
   );
 }

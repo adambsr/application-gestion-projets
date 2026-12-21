@@ -2,6 +2,8 @@ import { Link } from "react-router-dom";
 import { useProjects } from "../contexts/ProjectContext";
 import { useUsers } from "../contexts/UserContext";
 import { useTasks } from "../contexts/TaskContext";
+import { Badge } from "./ui/badge";
+import { Card, CardContent, CardHeader, CardTitle } from "./ui/card";
 
 export function ListTasks() {
   const { tasks, taskLoadStatus } = useTasks();
@@ -17,11 +19,12 @@ export function ListTasks() {
           A quick view of all project tasks and their status.
         </p>
       </header>
-      <div className="panel list-panel">
-        <div className="panel-heading">
-          <h2>Task list</h2>
-          <span className="count-badge">{tasks.length} tasks</span>
-        </div>
+      <Card className="list-panel">
+        <CardHeader className="panel-heading">
+          <CardTitle>Task list</CardTitle>
+          <Badge>{tasks.length} tasks</Badge>
+        </CardHeader>
+        <CardContent className="list-content">
         {taskLoadStatus === "loading" ? (
           <p className="empty-message">Loading tasks...</p>
         ) : taskLoadStatus === "error" ? (
@@ -52,11 +55,9 @@ export function ListTasks() {
                       Assigned to: {user?.name ?? "Unassigned"}
                     </p>
                   </div>
-                  <span
-                    className={`status-badge${task.completed ? " is-complete" : ""}`}
-                  >
+                  <Badge variant={task.completed ? "secondary" : "outline"}>
                     {task.completed ? "Done" : "Pending"}
-                  </span>
+                  </Badge>
                 </li>
               );
             })}
@@ -64,7 +65,8 @@ export function ListTasks() {
         ) : (
           <p className="empty-message">No tasks yet.</p>
         )}
-      </div>
+        </CardContent>
+      </Card>
     </section>
   );
 }
